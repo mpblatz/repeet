@@ -4,16 +4,46 @@
 
 .list-description {
     color: var(--text-muted);
-    font-size: 13px;
+    font-size: 14px;
+    max-width: 75ch;
     margin-bottom: 24px;
 }
 
-.col-narrow {
-    width: 50px;
+.rating-legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 20px;
+    margin-bottom: 16px;
+    font-size: 13px;
+    color: var(--text-muted);
 }
 
-.col-actions {
-    width: 60px;
+.rating-legend-number {
+    margin-right: 6px;
+    font-family: "JetBrains Mono", monospace;
+    font-weight: 600;
+}
+
+.filters {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 16px;
+
+    input {
+        flex: 0 1 280px;
+    }
+}
+
+.filter-count {
+    margin-left: 4px;
+    font-size: 13px;
+    color: var(--text-muted);
+
+    &:empty {
+        display: none;
+    }
 }
 
 .list-card {
@@ -25,118 +55,103 @@
 }
 
 .empty-state {
-    color: var(--text-muted);
-    font-family: "IBM Plex Sans", sans-serif;
+    max-width: 60ch;
+
+    p {
+        margin: 8px 0 20px;
+        color: var(--text-muted);
+    }
 }
 
-.loading-state {
-    text-align: center;
-    padding: 64px;
-    color: var(--text-faint);
-    font-family: "JetBrains Mono", monospace;
-    font-size: 12px;
+.empty-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
 }
 
-.review-divider td {
-    padding: 0;
-    border-bottom: 2px solid color-mix(in srgb, var(--link-color) 45%, transparent);
+.nothing-due {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 12px 16px;
+    margin-bottom: 24px;
 }
 
 /* ============================================================================
-   Problem Row (ProblemCard)
+   Rating Controls
    ============================================================================ */
 
-.problem-row {
-    border-bottom: 1px solid var(--divider);
-    transition: background-color 0.15s ease;
-
-    &--audit {
-        background: color-mix(in srgb, var(--link-color) 8%, transparent);
-    }
-}
-
-.cell-mono {
-    font-family: "JetBrains Mono", monospace;
-    font-size: 11px;
-    color: var(--text-faint);
-}
-
-.cell-audit-badge {
-    font-family: "JetBrains Mono", monospace;
-    font-size: 10px;
-    color: var(--link-color);
-    font-weight: 600;
-    letter-spacing: 0.05em;
-}
-
-.cell-topic {
-    font-family: "JetBrains Mono", monospace;
-    font-size: 11px;
-    color: var(--text-muted);
-}
-
-.cell-due {
-    font-family: "JetBrains Mono", monospace;
-    font-size: 11px;
-    color: var(--text-muted);
-}
-
-.problem-name {
-    &--mastery {
-        font-weight: 500;
-        font-style: italic;
-    }
-}
-
-.mastery-star {
-    color: var(--link-color);
-
-    &--left {
-        margin-right: 4px;
-    }
-
-    &--right {
-        margin-left: 4px;
-    }
-}
-
-.problem-link {
-    font-family: "JetBrains Mono", monospace;
-    font-size: 11px;
-    text-decoration: none;
-    color: var(--text-faint);
-    transition: color 0.2s ease;
-
-    &:hover {
-        color: var(--link-color);
-    }
-}
-
-.rating-cell {
-    font-family: "JetBrains Mono", monospace;
-    font-size: 12px;
-    font-weight: 600;
-    color: var(--rating-color, var(--text-muted));
-}
-
+/* Neutral until pointed at, so the rows stay quiet */
 .rating-buttons {
     display: flex;
     gap: 4px;
 }
 
 .rating-btn {
-    width: 26px;
-    height: 26px;
+    width: 28px;
+    height: 28px;
     border-radius: 5px;
-    font-size: 11px;
+    font-family: "JetBrains Mono", monospace;
+    font-size: 12px;
     font-weight: 600;
-    background: color-mix(in srgb, var(--rating-color) 10%, transparent);
-    color: var(--rating-color);
-    border: 1px solid color-mix(in srgb, var(--rating-color) 20%, transparent);
-    transition: all 0.15s ease;
+    background: var(--btn-bg);
+    color: var(--text-muted);
+    border: 1px solid var(--border);
+
+    &:hover,
+    &:focus-visible {
+        background: color-mix(in srgb, var(--rating-color) 12%, transparent);
+        border-color: var(--rating-color);
+        color: var(--rating-color);
+    }
+}
+
+/* ============================================================================
+   Problem Table
+   ============================================================================ */
+
+.cell-mono {
+    font-family: "JetBrains Mono", monospace;
+    font-size: 12px;
+    color: var(--text-faint);
+}
+
+.cell-topic,
+.cell-due {
+    font-size: 13px;
+    color: var(--text-muted);
+}
+
+.last-rating {
+    font-weight: 600;
+}
+
+.mastery-star {
+    display: inline;
+    margin-left: 6px;
+    vertical-align: -1px;
+    color: var(--link-text);
+    fill: currentColor;
+}
+
+.problem-link {
+    color: var(--text);
+    text-decoration: none;
+
+    svg {
+        display: inline;
+        margin-left: 6px;
+        vertical-align: -1px;
+        color: var(--text-faint);
+    }
 
     &:hover {
-        background: color-mix(in srgb, var(--rating-color) 20%, transparent);
+        color: var(--link-text);
+        text-decoration: underline;
+
+        svg {
+            color: var(--link-text);
+        }
     }
 }
 
@@ -145,93 +160,252 @@
     gap: 2px;
 }
 
+/* Separates what's due from what's upcoming */
+.problem-table tbody + tbody {
+    border-top: 2px solid color-mix(in srgb, var(--link-color) 45%, transparent);
+}
+
+.audit-tag {
+    margin-left: 8px;
+    padding: 2px 7px;
+    border-radius: 5px;
+    background: color-mix(in srgb, var(--link-color) 12%, transparent);
+    color: var(--link-text);
+    font-size: 12px;
+    font-weight: 500;
+}
+
+/* Tight fit: trim the padding rather than letting every row wrap */
+@media (min-width: 961px) and (max-width: 1240px) {
+    .problem-table {
+        th,
+        td {
+            padding-left: 8px;
+            padding-right: 8px;
+        }
+
+        thead th,
+        .cell-due {
+            white-space: nowrap;
+        }
+    }
+}
+
+/* Below this the table no longer fits, so each row becomes a stacked block */
+@media (max-width: 960px) {
+    /* 16px stops iOS zooming the page when a field is focused */
+    .filters {
+        input,
+        select {
+            flex: 1 1 140px;
+            min-width: 0;
+            min-height: 44px;
+            font-size: 16px;
+        }
+
+        input {
+            flex-basis: 100%;
+        }
+    }
+
+    .problem-table {
+        &,
+        tbody {
+            display: block;
+        }
+
+        thead {
+            display: none;
+        }
+
+        .problem-row {
+            position: relative;
+            display: flex;
+            flex-wrap: wrap;
+            align-items: baseline;
+            gap: 4px 16px;
+            padding: 14px 12px;
+        }
+
+        .problem-row td {
+            padding: 0;
+
+            &:empty {
+                display: none;
+            }
+        }
+
+        .problem-row .cell-name {
+            flex: 1 0 100%;
+            padding-right: 84px;
+            font-size: 16px;
+            font-weight: 500;
+        }
+
+        .cell-position {
+            display: none;
+        }
+
+        .cell-actions {
+            position: absolute;
+            top: 6px;
+            right: 4px;
+
+            .icon-btn {
+                padding: 13px;
+            }
+        }
+
+        .cell-lastAttempt,
+        .cell-mastered,
+        .cell-lastRating,
+        .cell-due {
+            font-size: 13px;
+
+            &::before {
+                content: attr(data-label) " ";
+                font-family: "IBM Plex Sans", sans-serif;
+                font-weight: 400;
+                color: var(--text-faint);
+            }
+        }
+
+        .cell-rate {
+            flex: 1 0 100%;
+            margin-top: 8px;
+        }
+
+        .rating-buttons {
+            gap: 8px;
+        }
+
+        .rating-btn {
+            flex: 1;
+            height: 44px;
+            font-size: 14px;
+        }
+    }
+}
+
 /* ============================================================================
-   Rating Guide
+   Help
    ============================================================================ */
 
-.rating-guide-list {
+.how-steps {
     display: flex;
     flex-direction: column;
-    gap: 8px;
+    gap: 16px;
+    counter-reset: step;
+
+    li {
+        position: relative;
+        padding-left: 32px;
+        counter-increment: step;
+
+        &::before {
+            content: counter(step);
+            position: absolute;
+            left: 0;
+            font-family: "JetBrains Mono", monospace;
+            font-weight: 600;
+            color: var(--link-text);
+        }
+    }
+
+    h3 {
+        font-family: inherit;
+        font-size: 15px;
+        font-weight: 600;
+        letter-spacing: 0;
+    }
+
+    p {
+        margin: 0;
+        font-size: 14px;
+        color: var(--text-muted);
+    }
+}
+
+.empty-state .how-steps {
+    margin-top: 40px;
+}
+
+.help-heading {
+    margin: 28px 0 8px;
+    font-family: inherit;
+    font-size: 15px;
+    font-weight: 600;
+    letter-spacing: 0;
+}
+
+.help-text {
+    font-size: 14px;
+    color: var(--text-muted);
 }
 
 .rating-guide-row {
     display: flex;
-    align-items: center;
     gap: 12px;
-    padding: 10px 14px;
-    border-radius: 8px;
-    background: color-mix(in srgb, var(--rating-color) 6%, transparent);
-    border: 1px solid color-mix(in srgb, var(--rating-color) 12%, transparent);
+    padding: 6px 0;
+    font-size: 14px;
+
+    & + & {
+        border-top: 1px solid var(--divider);
+    }
 }
 
 .rating-guide-number {
-    font-family: "JetBrains Mono", monospace;
-    font-size: 14px;
-    font-weight: 700;
-    color: var(--rating-color);
     width: 20px;
-    text-align: center;
+    font-family: "JetBrains Mono", monospace;
+    font-weight: 600;
 }
 
 .rating-guide-meaning {
     flex: 1;
-    font-size: 14px;
 }
 
 .rating-guide-next {
-    font-family: "JetBrains Mono", monospace;
-    font-size: 11px;
-    color: var(--text-faint);
-}
-
-.rating-guide-footer {
-    margin-top: 20px;
-    font-size: 13px;
     color: var(--text-muted);
-    font-family: "JetBrains Mono", monospace;
-    letter-spacing: 0.01em;
 }
 
 /* ============================================================================
    Bulk Import
    ============================================================================ */
 
-.bulk-instructions {
+.bulk-hint {
     font-size: 13px;
     color: var(--text-muted);
-    margin-bottom: 24px;
-    line-height: 1.7;
-
-    p {
-        margin-bottom: 8px;
-    }
+    margin-bottom: 8px;
 }
 
 .bulk-code {
     font-family: "JetBrains Mono", monospace;
-    font-size: 11px;
-    color: var(--text-faint);
+    font-size: 12px;
     background: var(--btn-bg);
     padding: 2px 6px;
     border-radius: 4px;
 }
 
-.bulk-hint {
-    font-family: "JetBrains Mono", monospace;
-    font-size: 11px;
-    color: var(--text-faint);
-    margin-bottom: 8px;
+.bulk-count {
+    font-size: 13px;
+    color: var(--text-muted);
+    margin-top: 6px;
 }
 
-.bulk-count {
-    font-family: "JetBrains Mono", monospace;
-    font-size: 11px;
-    color: var(--text-faint);
+.bulk-errors {
     margin-top: 6px;
+    font-size: 13px;
+    color: var(--difficulty-hard);
+
+    ul {
+        margin-top: 2px;
+        padding-left: 18px;
+        list-style: disc;
+    }
 }
 
 .bulk-presets {
     display: flex;
+    flex-wrap: wrap;
     gap: 8px;
 }

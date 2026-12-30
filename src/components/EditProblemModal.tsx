@@ -1,9 +1,11 @@
 import { useState } from "react";
 import { type ProblemDifficulty, type ProblemWithAttempts } from "../lib/database";
+import Modal from "./Modal";
 
 interface EditProblemModalProps {
     problem: ProblemWithAttempts;
     onClose: () => void;
+    /** Rejects if the save fails, so the dialog can stay open with the fields intact */
     onSave: (
         problemId: string,
         updates: {
@@ -21,10 +23,12 @@ export default function EditProblemModal({ problem, onClose, onSave }: EditProbl
     const [difficulty, setDifficulty] = useState<ProblemDifficulty>(problem.difficulty);
     const [topic, setTopic] = useState(problem.topic || "");
     const [loading, setLoading] = useState(false);
+    const [submitError, setSubmitError] = useState("");
 
     const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
         setLoading(true);
+        setSubmitError("");
         try {
             await onSave(problem.id, {
                 problem_name: name,
@@ -32,95 +36,92 @@ export default function EditProblemModal({ problem, onClose, onSave }: EditProbl
                 difficulty,
                 topic: topic || undefined,
             });
-        } catch (error) {
-            console.error("Error updating problem:", error);
+        } catch {
+            setSubmitError("Couldn't save your changes. They're still here, so try again.");
         } finally {
             setLoading(false);
         }
     };
 
     return (
-        <div className="modal-overlay animate-fade-in" onClick={onClose}>
-            <div className="modal-card modal-card--wide" onClick={(e) => e.stopPropagation()}>
-                <div className="modal-header">
-                    <h2>Edit Problem</h2>
-                    <button className="modal-close" onClick={onClose}>
-                        ✕
-                    </button>
+        <Modal title="Edit problem" size="wide" onClose={onClose}>
+            {submitError && (
+                <div className="modal-error" role="alert">
+                    {submitError}
+                </div>
+            )}
+
+            <form onSubmit={handleSubmit} className="modal-form">
+                <div>
+                    <label htmlFor="edit-problem-name" className="modal-label">
+                        Problem name <span className="modal-required">*</span>
+                    </label>
+                    <input
+                        id="edit-problem-name"
+                        type="text"
+                        value={name}
+                        onChange={(e) => setName(e.target.value)}
+                        placeholder="Two Sum"
+                        required
+                        data-autofocus
+                        className="modal-field"
+                    />
                 </div>
 
-                <form onSubmit={handleSubmit} className="modal-form">
-                    <div>
-                        <label htmlFor="edit-problem-name" className="modal-label">
-                            Problem Name <span className="modal-required">*</span>
-                        </label>
-                        <input
-                            id="edit-problem-name"
-                            type="text"
-                            value={name}
-                            onChange={(e) => setName(e.target.value)}
-                            placeholder="Two Sum"
-                            required
-                            autoFocus
-                            className="modal-field"
-                        />
-                    </div>
+                <div>
+                    <label htmlFor="edit-problem-link" className="modal-label">
+                        LeetCode link
+                    </label>
+                    <input
+                        id="edit-problem-link"
+                        type="url"
+                        value={link}
+                        onChange={(e) => setLink(e.target.value)}
+                        placeholder="https://leetcode.com/problems/two-sum/"
+                        className="modal-field"
+                    />
+                </div>
 
-                    <div>
-                        <label htmlFor="edit-problem-link" className="modal-label">
-                            LeetCode Link
-                        </label>
-                        <input
-                            id="edit-problem-link"
-                            type="url"
-                            value={link}
-                            onChange={(e) => setLink(e.target.value)}
-                            placeholder="https://leetcode.com/problems/two-sum/"
-                            className="modal-field"
-                        />
-                    </div>
+                <div>
+                    <label htmlFor="edit-difficulty" className="modal-label">
+                        Difficulty <span className="modal-required">*</span>
+                    </label>
+                    <select
+                        id="edit-difficulty"
+                        value={difficulty}
+                        onChange={(e) => setDifficulty(e.target.value as ProblemDifficulty)}
+                        required
+                        className="modal-field"
+                    >
+                        <option value="Easy">Easy</option>
+                        <option value="Medium">Medium</option>
+                        <option value="Hard">Hard</option>
+                    </select>
+                </div>
 
-                    <div>
-                        <label htmlFor="edit-difficulty" className="modal-label">
-                            Difficulty <span className="modal-required">*</span>
-                        </label>
-                        <select
-                            id="edit-difficulty"
-                            value={difficulty}
-                            onChange={(e) => setDifficulty(e.target.value as ProblemDifficulty)}
-                            required
-                            className="modal-field"
-                        >
-                            <option value="Easy">Easy</option>
-                            <option value="Medium">Medium</option>
-                            <option value="Hard">Hard</option>
-                        </select>
-                    </div>
+                <div>
+                    <label htmlFor="edit-topic" className="modal-label">
+                        Topic
+                    </label>
+                    <input
+                        id="edit-topic"
+                        type="text"
+                        value={topic}
+                        onChange={(e) => setTopic(e.target.value)}
+                        placeholder="Arrays, Trees, Dynamic Programming…"
+                        className="modal-field"
+                    />
+                </div>
 
-                    <div>
-                        <label htmlFor="edit-topic" className="modal-label">
-                            Topic
-                        </label>
-                        <input
-                            id="edit-topic"
-                            type="text"
-                            value={topic}
-                            onChange={(e) => setTopic(e.target.value)}
-                            placeholder="Arrays, Trees, Dynamic Programming..."
-                            className="modal-field"
-                        />
-                    </div>
-
-                    <div className="modal-actions">
-                        <button type="button" className="btn" onClick={onClose} disabled={loading}>
-                            Cancel
-                        </button>
-                        <button type="submit" className="btn btn-primary" disabled={loading}>
-                            {loading ? "Saving..." : "Save Changes"}
-                        </button>
-                    </div>
-                </form>
-            </div>
-        </div>
+                <div className="modal-actions">
+                    <button type="button" className="btn" onClick={onClose} disabled={loading}>
+                        Cancel
+                    </button>
+                    <button type="submit" className="btn btn-primary" disabled={loading}>
+                        {loading ? "Saving…" : "Save changes"}
+                    </button>
+                </div>
+            </form>
+        </Modal>
     );
 }

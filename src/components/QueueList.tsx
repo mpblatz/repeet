@@ -1,57 +1,25 @@
-import { type ProblemWithAttempts } from "../lib/database";
-import ProblemCard from "./ProblemCard";
+import type { ProblemWithAttempts } from "../lib/database";
+import FilteredTable from "./FilteredTable";
+import type { ProblemHandlers } from "./ProblemTable";
+import RatingLegend from "./RatingLegend";
 
-interface QueueListProps {
+interface QueueListProps extends ProblemHandlers {
     problems: ProblemWithAttempts[];
-    onRate: (problemId: string, rating: number) => void;
-    onDelete: (problemId: string) => void;
-    onEdit: (problem: ProblemWithAttempts) => void;
 }
 
-export default function QueueList({ problems, onRate, onDelete, onEdit }: QueueListProps) {
-    if (problems.length === 0) {
-        return (
-            <p className="empty-state">
-                Add problems to your queue to get started. Try importing Neetcode 150 or Grind 75!
-            </p>
-        );
-    }
-
+export default function QueueList({ problems, ...handlers }: QueueListProps) {
     return (
-        <div>
+        <>
             <p className="list-description">
                 These are problems you haven't attempted yet. Work through them in order, or jump ahead to any problem.
+                Rate one and it moves to Review.
             </p>
-
-            <div className="list-card">
-                <table>
-                    <thead>
-                        <tr>
-                            <th className="col-narrow">#</th>
-                            <th>Problem</th>
-                            <th>Difficulty</th>
-                            <th>Topic</th>
-                            <th>Link</th>
-                            <th>Rate</th>
-                            <th className="col-actions"></th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        {problems.map((problem) => (
-                            <ProblemCard
-                                key={problem.id}
-                                problem={problem}
-                                showRating={true}
-                                showDelete={true}
-                                showEdit={true}
-                                onRate={onRate}
-                                onDelete={onDelete}
-                                onEdit={onEdit}
-                            />
-                        ))}
-                    </tbody>
-                </table>
-            </div>
-        </div>
+            <RatingLegend />
+            <FilteredTable
+                columns={["position", "name", "difficulty", "topic", "rate", "actions"]}
+                problems={problems}
+                {...handlers}
+            />
+        </>
     );
 }

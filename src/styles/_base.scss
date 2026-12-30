@@ -42,7 +42,7 @@ h3 {
    ============================================================================ */
 
 a {
-    color: var(--link-color);
+    color: var(--link-text);
     text-underline-offset: 3px;
     transition: color 0.2s ease;
 
@@ -54,9 +54,8 @@ a {
 
 button {
     cursor: pointer;
-    font-family: "JetBrains Mono", monospace;
-    font-size: 12px;
-    letter-spacing: 0.02em;
+    font-family: inherit;
+    font-size: 13px;
     transition: all 0.2s ease;
     border: none;
     background: none;
@@ -80,11 +79,10 @@ input, select, textarea {
     border: 1px solid var(--input-border);
     border-radius: 8px;
     padding: 8px 12px;
-    outline: none;
     transition: border-color 0.2s ease;
 
     &:focus {
-        border-color: var(--link-color);
+        border-color: var(--link-text);
     }
 
     &::placeholder {
@@ -107,11 +105,8 @@ table {
 }
 
 thead th {
-    font-family: "JetBrains Mono", monospace;
-    font-size: 11px;
+    font-size: 13px;
     font-weight: 500;
-    letter-spacing: 0.05em;
-    text-transform: uppercase;
     color: var(--text-faint);
     padding: 8px 12px;
     text-align: left;
@@ -143,10 +138,7 @@ tbody td {
 .difficulty-Easy,
 .difficulty-Medium,
 .difficulty-Hard {
-    font-family: "JetBrains Mono", monospace;
-    font-size: 11px;
-    font-weight: 600;
-    letter-spacing: 0.03em;
+    font-size: 13px;
 }
 
 .difficulty-Easy {
@@ -165,26 +157,34 @@ tbody td {
    Animations
    ============================================================================ */
 
-@keyframes fadeInUp {
-    from {
-        opacity: 0;
-        transform: translateY(16px);
-    }
-    to {
-        opacity: 1;
-        transform: translateY(0);
-    }
-}
-
 @keyframes fadeIn {
     from { opacity: 0; }
     to { opacity: 1; }
 }
 
-.animate-fade-in-up {
-    animation: fadeInUp 0.5s cubic-bezier(0.16, 1, 0.3, 1) both;
+.animate-fade-in {
+    animation: fadeIn 0.2s ease both;
 }
 
-.animate-fade-in {
-    animation: fadeIn 0.3s ease both;
+@media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+        animation-duration: 0.01ms !important;
+        transition-duration: 0.01ms !important;
+    }
+}
+
+/* ============================================================================
+   Focus
+   ============================================================================ */
+
+:focus-visible {
+    outline: 2px solid var(--link-text);
+    outline-offset: 2px;
+}
+
+.problem-row:focus-visible {
+    outline: 2px solid var(--link-text);
+    outline-offset: -2px;
 }

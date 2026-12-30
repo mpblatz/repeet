@@ -84,6 +84,15 @@ export interface LoadedData {
 // ============================================================================
 
 /**
+ * Format a date as YYYY-MM-DD in the user's own timezone (toISOString would shift it to UTC)
+ */
+const toDateString = (date: Date): string => {
+    const month = String(date.getMonth() + 1).padStart(2, "0");
+    const day = String(date.getDate()).padStart(2, "0");
+    return `${date.getFullYear()}-${month}-${day}`;
+};
+
+/**
  * Calculate next review date based on rating (1-5 days)
  */
 export const calculateNextReview = (rating: number): string => {
@@ -91,7 +100,7 @@ export const calculateNextReview = (rating: number): string => {
     today.setHours(0, 0, 0, 0);
     const nextReview = new Date(today);
     nextReview.setDate(nextReview.getDate() + rating);
-    return nextReview.toISOString().split("T")[0];
+    return toDateString(nextReview);
 };
 
 /**
@@ -102,7 +111,7 @@ export const formatRelativeDate = (dateString: string): string => {
     const today = new Date();
     today.setHours(0, 0, 0, 0);
     const diffTime = date.getTime() - today.getTime();
-    const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
+    const diffDays = Math.round(diffTime / (1000 * 60 * 60 * 24));
 
     if (diffDays === 0) return "Today";
     if (diffDays === 1) return "Tomorrow";
@@ -115,8 +124,14 @@ export const formatRelativeDate = (dateString: string): string => {
  * Get today's date in YYYY-MM-DD format
  */
 export const getTodayDate = (): string => {
-    return new Date().toISOString().split("T")[0];
+    return toDateString(new Date());
 };
+
+/**
+ * Whether an active problem is ready to review today
+ */
+export const isDue = (problem: Problem): boolean =>
+    !problem.next_review_date || problem.next_review_date <= getTodayDate();
 
 /**
  * Apply a rating to a problem, returning the updated problem with the new attempt appended
@@ -144,8 +159,8 @@ export const applyRating = (problem: ProblemWithAttempts, rating: number): Probl
         newConsecutiveFives = 0;
     }
 
-    // Determine new status if first attempt
-    if (problem.status === "queued") {
+    // A first attempt starts the review cycle; a mastered problem rated below 5 goes back into it
+    if (problem.status === "queued" || (problem.status === "mastered" && rating < 5)) {
         newStatus = "active";
     }
 
@@ -158,12 +173,11 @@ export const applyRating = (problem: ProblemWithAttempts, rating: number): Probl
         attempt_count: (problem.attempt_count || 0) + 1,
         consecutive_fives: newConsecutiveFives,
         last_rating: rating,
-        mastered_at:
-            newStatus === "mastered" && problem.status !== "mastered" ? new Date().toISOString() : problem.mastered_at,
+        mastered_at: newStatus === "mastered" ? (problem.mastered_at ?? new Date().toISOString()) : null,
     };
 };
 
-const getLastAttempt = (problem: ProblemWithAttempts): Attempt | undefined =>
+export const getLastAttempt = (problem: ProblemWithAttempts): Attempt | undefined =>
     problem.attempts[problem.attempts.length - 1];
 
 /**
@@ -174,21 +188,20 @@ export const partitionProblems = (problems: ProblemWithAttempts[]) => {
         .filter((p) => p.status === "queued")
         .sort((a, b) => (a.queue_position || 0) - (b.queue_position || 0));
 
-    // Sort by next review date, then (stably) by earliest last attempt, then lower rating
+    // Sort by next review date, then by earliest last attempt, then lower rating
     const review = problems
         .filter((p) => p.status === "active")
-        .sort((a, b) => (a.next_review_date || "").localeCompare(b.next_review_date || ""))
         .sort((a, b) => {
+            const dueCompare = (a.next_review_date || "").localeCompare(b.next_review_date || "");
+            if (dueCompare !== 0) return dueCompare;
+
             const aLastAttempt = getLastAttempt(a);
             const bLastAttempt = getLastAttempt(b);
+            if (!aLastAttempt || !bLastAttempt) return 0;
 
-            if (aLastAttempt && bLastAttempt) {
-                const dateCompare =
-                    new Date(aLastAttempt.attempted_at).getTime() - new Date(bLastAttempt.attempted_at).getTime();
-                if (dateCompare !== 0) return dateCompare;
-                return aLastAttempt.rating - bLastAttempt.rating;
-            }
-            return 0;
+            const attemptCompare =
+                new Date(aLastAttempt.attempted_at).getTime() - new Date(bLastAttempt.attempted_at).getTime();
+            return attemptCompare || aLastAttempt.rating - bLastAttempt.rating;
         });
 
     const mastered = problems
@@ -223,6 +236,15 @@ const ratingFields = (problem: ProblemWithAttempts) => ({
     consecutive_fives: problem.consecutive_fives,
     last_rating: problem.last_rating,
     mastered_at: problem.mastered_at,
+});
+
+/**
+ * Put a problem's rating state back to how it was in `previous`, keeping any other edits
+ */
+export const restoreRating = (problem: ProblemWithAttempts, previous: ProblemWithAttempts): ProblemWithAttempts => ({
+    ...problem,
+    ...ratingFields(previous),
+    attempts: previous.attempts,
 });
 
 // ============================================================================
@@ -298,6 +320,19 @@ const saveRating = async (problem: ProblemWithAttempts): Promise<void> => {
 
     if (attemptError) throw attemptError;
     if (updateError) throw updateError;
+};
+
+/**
+ * Remove a rating's attempt and restore the problem's state from before it
+ */
+const undoRating = async (previous: ProblemWithAttempts, attemptId: string): Promise<void> => {
+    // Row-level security can silently skip a delete, so check that the attempt was really removed
+    const { data, error: attemptError } = await supabase.from("attempts").delete().eq("id", attemptId).select("id");
+    if (attemptError) throw attemptError;
+    if (!data?.length) throw new Error("The attempt could not be removed");
+
+    const { error } = await supabase.from("problems").update(ratingFields(previous)).eq("id", previous.id);
+    if (error) throw error;
 };
 
 /**
@@ -400,6 +435,11 @@ class StorageAdapter {
         return data ? JSON.parse(data) : [];
     }
 
+    /** Whether this device holds problems that were added while signed out */
+    hasLocalData(): boolean {
+        return this.getLocalProblems().length > 0;
+    }
+
     private saveLocalProblems(problems: ProblemWithAttempts[]): void {
         localStorage.setItem(LOCAL_PROBLEMS_KEY, JSON.stringify(problems));
     }
@@ -496,6 +536,31 @@ class StorageAdapter {
         }
     }
 
+    /**
+     * Reverse a rating, given the problem as it was beforehand
+     */
+    async undoRating(previous: ProblemWithAttempts, attemptId: string): Promise<void> {
+        if (await this.getUserId()) {
+            return undoRating(previous, attemptId);
+        } else {
+            const problems = this.getLocalProblems();
+            this.saveLocalProblems(problems.map((p) => (p.id === previous.id ? restoreRating(p, previous) : p)));
+        }
+    }
+
+    /**
+     * Set today's audit problem, or null once it has been completed
+     */
+    async setAuditProblem(problemId: string | null): Promise<void> {
+        const audit = { last_audit_date: getTodayDate(), audit_problem_id: problemId };
+        const userId = await this.getUserId();
+        if (userId) {
+            await upsertUserSettings(userId, audit);
+        } else {
+            localStorage.setItem(LOCAL_AUDIT_KEY, JSON.stringify(audit));
+        }
+    }
+
     async deleteProblem(problemId: string): Promise<void> {
         if (await this.getUserId()) {
             return deleteProblem(problemId);
@@ -583,7 +648,18 @@ class StorageAdapter {
             );
 
             if (attemptsToInsert.length > 0) {
-                await supabase.from("attempts").insert(attemptsToInsert);
+                const { error: attemptsError } = await supabase.from("attempts").insert(attemptsToInsert);
+                if (attemptsError) {
+                    // Take the problems back out, so retrying from the untouched local copy won't duplicate them
+                    await supabase
+                        .from("problems")
+                        .delete()
+                        .in(
+                            "id",
+                            insertedProblems.map((p) => p.id),
+                        );
+                    throw attemptsError;
+                }
             }
         }
 

@@ -1,112 +1,55 @@
-import { getTodayDate, type ProblemWithAttempts } from "../lib/database";
-import ProblemCard from "./ProblemCard";
+import { formatRelativeDate, isDue, type ProblemWithAttempts } from "../lib/database";
+import ProblemTable, { type ProblemHandlers } from "./ProblemTable";
+import RatingLegend from "./RatingLegend";
 
-interface ReviewListProps {
+interface ReviewListProps extends ProblemHandlers {
     problems: ProblemWithAttempts[];
     auditProblem: ProblemWithAttempts | null;
-    onRate: (problemId: string, rating: number) => void;
-    onDelete: (problemId: string) => void;
-    onEdit: (problem: ProblemWithAttempts) => void;
+    queueCount: number;
+    onOpenQueue: () => void;
 }
 
-export default function ReviewList({ problems, auditProblem, onRate, onDelete, onEdit }: ReviewListProps) {
-    const today = getTodayDate();
-
-    const problemsWithFlags = problems.map((problem) => ({
-        ...problem,
-        isMasteryAttempt: problem.consecutive_fives === 1 && problem.last_rating === 5,
-    }));
-
-    const dueProblems = problemsWithFlags.filter((p) => !p.next_review_date || p.next_review_date <= today);
-    const upcomingProblems = problemsWithFlags.filter((p) => p.next_review_date && p.next_review_date > today);
-
-    const totalProblems = problems.length + (auditProblem ? 1 : 0);
-
-    if (totalProblems === 0) {
-        return (
-            <p className="empty-state">
-                No problems left with a pending review. Attempt problems from your queue to populate this list.
-            </p>
-        );
-    }
-
-    let rowNumber = 0;
+export default function ReviewList({ problems, auditProblem, queueCount, onOpenQueue, ...handlers }: ReviewListProps) {
+    const due = [...(auditProblem ? [auditProblem] : []), ...problems.filter(isDue)];
+    const upcoming = problems.filter((p) => !isDue(p));
+    const next = upcoming[0];
 
     return (
-        <div>
-            <p className="list-description">
-                Complete these problems and rate yourself 1-5. Problems marked with ★ are mastery attempts.
-            </p>
+        <>
+            {due.length === 0 && (
+                <div className="nothing-due">
+                    <p>
+                        Nothing due today.
+                        {next?.next_review_date &&
+                            ` ${next.problem_name} is next, due ${formatRelativeDate(next.next_review_date).toLowerCase()}.`}
+                    </p>
+                    {queueCount > 0 && (
+                        <button type="button" className="btn btn-primary" onClick={onOpenQueue}>
+                            Start a new problem from your queue
+                        </button>
+                    )}
+                </div>
+            )}
 
-            <div className="list-card">
-                <table>
-                    <thead>
-                        <tr>
-                            <th>#</th>
-                            <th>Problem</th>
-                            <th>Difficulty</th>
-                            <th>Topic</th>
-                            <th>Last Attempt</th>
-                            <th>Last Rating</th>
-                            <th>Due</th>
-                            <th>Attempts</th>
-                            <th>Link</th>
-                            <th>Rate</th>
-                            <th className="col-actions"></th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        {auditProblem && (
-                            <ProblemCard
-                                problem={auditProblem}
-                                showRating={true}
-                                showDelete={true}
-                                showEdit={true}
-                                onRate={onRate}
-                                onDelete={onDelete}
-                                onEdit={onEdit}
-                                isAudit={true}
-                                rowNumber={++rowNumber}
-                            />
-                        )}
-                        {dueProblems.map((problem) => (
-                            <ProblemCard
-                                key={problem.id}
-                                problem={problem}
-                                showRating={true}
-                                showDelete={true}
-                                showEdit={true}
-                                onRate={onRate}
-                                onDelete={onDelete}
-                                onEdit={onEdit}
-                                isMasteryAttempt={problem.isMasteryAttempt}
-                                rowNumber={++rowNumber}
-                            />
-                        ))}
-
-                        {dueProblems.length > 0 && upcomingProblems.length > 0 && (
-                            <tr aria-hidden="true" className="review-divider">
-                                <td colSpan={11} />
-                            </tr>
-                        )}
-
-                        {upcomingProblems.map((problem) => (
-                            <ProblemCard
-                                key={problem.id}
-                                problem={problem}
-                                showRating={true}
-                                showDelete={true}
-                                showEdit={true}
-                                onRate={onRate}
-                                onDelete={onDelete}
-                                onEdit={onEdit}
-                                isMasteryAttempt={problem.isMasteryAttempt}
-                                rowNumber={++rowNumber}
-                            />
-                        ))}
-                    </tbody>
-                </table>
-            </div>
-        </div>
+            <RatingLegend />
+            <ProblemTable
+                columns={[
+                    "name",
+                    "difficulty",
+                    "topic",
+                    "lastAttempt",
+                    "lastRating",
+                    "due",
+                    "rate",
+                    "actions",
+                ]}
+                groups={[
+                    { label: "Due", problems: due },
+                    { label: "Upcoming", problems: upcoming },
+                ]}
+                auditId={auditProblem?.id}
+                {...handlers}
+            />
+        </>
     );
 }
